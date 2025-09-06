@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Prueba Rápida API</title>
+</head>
+<body>
+    <h1>Prueba de API - Depuración</h1>
+    <button onclick="testAPI()">Probar API</button>
+    <div id="result"></div>
+
+    <script>
+        async function testAPI() {
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                // 1. Probar login
+                console.log('1. Probando login...');
+                const loginResponse = await fetch('http://127.0.0.1:8000/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'admin@gestionproyectos.com',
+                        password: 'password'
+                    })
+                });
+                
+                console.log('Login response status:', loginResponse.status);
+                const loginData = await loginResponse.json();
+                console.log('Login data:', loginData);
+                
+                if (!loginResponse.ok) {
+                    resultDiv.innerHTML = `<p>❌ Error en login: ${loginData.message}</p>`;
+                    return;
+                }
+                
+                const token = loginData.access_token;
+                
+                // 2. Probar obtener proyectos
+                console.log('2. Probando obtener proyectos...');
+                const projectsResponse = await fetch('http://127.0.0.1:8000/api/projects', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                console.log('Projects response status:', projectsResponse.status);
+                const projectsData = await projectsResponse.json();
+                console.log('Projects data:', projectsData);
+                
+                if (!projectsResponse.ok) {
+                    resultDiv.innerHTML = `<p>❌ Error obteniendo proyectos: ${projectsData.message}</p>`;
+                    return;
+                }
+                
+                // 3. Probar eliminar el primer proyecto (si existe)
+                if (projectsData.length > 0) {
+                    const projectId = projectsData[0].id;
+                    console.log(`3. Probando eliminar proyecto ${projectId}...`);
+                    
+                    const deleteResponse = await fetch(`http://127.0.0.1:8000/api/projects/${projectId}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Accept': 'application/json'
+                        }
+                    });
+                    
+                    console.log('Delete response status:', deleteResponse.status);
+                    
+                    if (deleteResponse.status === 204) {
+                        resultDiv.innerHTML = `
+                            <p>✅ Login exitoso</p>
+                            <p>✅ Obtener proyectos exitoso (${projectsData.length} proyectos)</p>
+                            <p>✅ Eliminar proyecto exitoso (ID: ${projectId})</p>
+                            <p><strong>La API funciona correctamente!</strong></p>
+                        `;
+                    } else {
+                        const deleteData = await deleteResponse.text();
+                        resultDiv.innerHTML = `
+                            <p>✅ Login exitoso</p>
+                            <p>✅ Obtener proyectos exitoso</p>
+                            <p>❌ Error eliminando proyecto: Status ${deleteResponse.status} - ${deleteData}</p>
+                        `;
+                    }
+                } else {
+                    resultDiv.innerHTML = `
+                        <p>✅ Login exitoso</p>
+                        <p>✅ Obtener proyectos exitoso (pero no hay proyectos)</p>
+                    `;
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `<p>❌ Error de conexión: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

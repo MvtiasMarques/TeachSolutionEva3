@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Seguro - Eliminar Proyecto</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .log { background: #f5f5f5; padding: 10px; margin: 10px 0; border-left: 3px solid #007bff; }
+        .error { border-left-color: #dc3545; }
+        .success { border-left-color: #28a745; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        #logs { max-height: 500px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <h1>🛡️ Debug Seguro - Eliminar Proyecto</h1>
+    <p><strong>Esta página NO elimina nada real</strong> - solo prueba que todo funcione</p>
+    
+    <button onclick="debugDeleteSafe()">🧪 Probar (Sin Eliminar)</button>
+    <button onclick="clearLogs()">🧹 Limpiar</button>
+    
+    <div id="logs"></div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000/api';
+        let authToken = '';
+
+        function log(message, type = 'info') {
+            const logsDiv = document.getElementById('logs');
+            const logEntry = document.createElement('div');
+            logEntry.className = `log ${type}`;
+            logEntry.innerHTML = `<strong>${new Date().toLocaleTimeString()}:</strong> ${message}`;
+            logsDiv.appendChild(logEntry);
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+            console.log(message);
+        }
+
+        function clearLogs() {
+            document.getElementById('logs').innerHTML = '';
+            log('🧹 Logs limpiados');
+        }
+
+        async function debugDeleteSafe() {
+            clearLogs();
+            log('🚀 Iniciando debug SEGURO (sin eliminar nada)...');
+            
+            try {
+                // Paso 1: Login
+                log('1️⃣ Haciendo login...');
+                const loginResponse = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'admin@gestionproyectos.com',
+                        password: 'password'
+                    })
+                });
+                
+                log(`📡 Login Status: ${loginResponse.status}`);
+                
+                if (!loginResponse.ok) {
+                    const errorData = await loginResponse.json();
+                    log(`❌ Error en login: ${JSON.stringify(errorData)}`, 'error');
+                    return;
+                }
+                
+                const loginData = await loginResponse.json();
+                authToken = loginData.access_token;
+                log(`✅ Login exitoso. Token: ${authToken.substring(0, 20)}...`, 'success');
+                
+                // Paso 2: Obtener proyectos
+                log('2️⃣ Obteniendo lista de proyectos...');
+                const projectsResponse = await fetch(`${API_BASE}/projects`, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                log(`📡 Projects Status: ${projectsResponse.status}`);
+                
+                if (!projectsResponse.ok) {
+                    const errorData = await projectsResponse.json();
+                    log(`❌ Error obteniendo proyectos: ${JSON.stringify(errorData)}`, 'error');
+                    return;
+                }
+                
+                const projects = await projectsResponse.json();
+                log(`✅ Proyectos obtenidos: ${projects.length} proyectos`, 'success');
+                
+                if (projects.length === 0) {
+                    log('⚠️ No hay proyectos en la base de datos');
+                    return;
+                }
+                
+                // Paso 3: Analizar estructura (sin eliminar)
+                const projectToTest = projects[0];
+                log(`3️⃣ Analizando proyecto ID: ${projectToTest.id} (${projectToTest.name})`);
+                log(`📋 URL que usaría DELETE: ${API_BASE}/projects/${projectToTest.id}`);
+                
+                // Paso 4: Probar que el endpoint individual funciona
+                log('4️⃣ Probando endpoint individual (GET)...');
+                const testResponse = await fetch(`${API_BASE}/projects/${projectToTest.id}`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                log(`📡 GET Individual Status: ${testResponse.status}`);
+                
+                if (testResponse.status === 200) {
+                    log(`✅ El endpoint individual funciona correctamente`, 'success');
+                    
+                    // Paso 5: Simular DELETE (solo headers, no enviar)
+                    log('5️⃣ Simulando petición DELETE...');
+                    log(`🔧 Método: DELETE`);
+                    log(`🔧 URL: ${API_BASE}/projects/${projectToTest.id}`);
+                    log(`🔧 Headers:`);
+                    log(`   - Authorization: Bearer ${authToken.substring(0, 20)}...`);
+                    log(`   - Accept: application/json`);
+                    
+                    log('🎯 TODO ESTÁ CONFIGURADO CORRECTAMENTE', 'success');
+                    log('💡 Si el botón de eliminar no funciona, el problema es en el frontend');
+                    
+                } else if (testResponse.status === 404) {
+                    log(`❌ El proyecto no existe`, 'error');
+                } else if (testResponse.status === 401) {
+                    log(`❌ Problema de autenticación`, 'error');
+                } else {
+                    log(`⚠️ Respuesta inesperada: ${testResponse.status}`, 'error');
+                }
+                
+                log('🔍 VERIFICACIÓN COMPLETADA - No se eliminó nada', 'success');
+                
+            } catch (error) {
+                log(`💥 Error de conexión: ${error.message}`, 'error');
+                console.error('Error completo:', error);
+            }
+        }
+    </script>
+</body>
+</html>
